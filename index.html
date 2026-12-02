@@ -113,17 +113,53 @@
       transition: transform 0.25s ease;
     }
 
-    .project-card:hover img {
-      transform: scale(1.03);
-      filter: brightness(0.75);
+    .project-cta {
+      margin-top: 10px;
+      font-size: clamp(0.8rem, 1.1vw, 0.95rem);
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      color: #f0f0f0;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+      transform: translateY(6px);
+      transition: transform 0.25s ease;
     }
 
-    .project-card:hover .project-overlay {
-      opacity: 1;
+    /* Desktop browsers with mouse hover */
+    @media (hover: hover) and (pointer: fine) {
+      .project-card:hover img {
+        transform: scale(1.03);
+        filter: brightness(0.75);
+      }
+
+      .project-card:hover .project-overlay {
+        opacity: 1;
+      }
+
+      .project-card:hover .project-title,
+      .project-card:hover .project-cta {
+        transform: translateY(0);
+      }
     }
 
-    .project-card:hover .project-title {
-      transform: translateY(0);
+    /* Mobile / Touch devices: static title + "Click to view", zero hover animation */
+    @media (hover: none), (pointer: coarse) {
+      .project-card img {
+        transition: none;
+        transform: none;
+        filter: none;
+      }
+
+      .project-overlay {
+        opacity: 1;
+        background: rgba(0, 0, 0, 0.45);
+        transition: none;
+      }
+
+      .project-title,
+      .project-cta {
+        transform: none;
+        transition: none;
+      }
     }
 
     .site-footer {
@@ -195,6 +231,7 @@
       display: flex;
       align-items: center;
       gap: 16px;
+      flex-shrink: 0;
     }
 
     .viewer-raw-link {
@@ -204,6 +241,7 @@
       text-decoration: none;
       border-bottom: 1px solid #555555;
       padding-bottom: 2px;
+      white-space: nowrap;
     }
 
     .viewer-raw-link:hover {
@@ -243,14 +281,6 @@
       max-height: 100%;
       box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8);
       background: #ffffff;
-    }
-
-    #pdfFrame {
-      display: none;
-      width: 100%;
-      height: 100%;
-      border: none;
-      background: #000000;
     }
 
     .viewer-status {
@@ -325,6 +355,10 @@
     }
 
     @media (max-width: 520px) {
+      body {
+        padding: 28px 18px 28px;
+      }
+
       .gallery {
         flex-direction: column;
         gap: 24px;
@@ -335,10 +369,26 @@
         padding-left: 0.14em;
       }
 
+      .slide-viewer {
+        padding: 16px 14px 20px;
+      }
+
+      .viewer-heading {
+        font-size: 0.78rem;
+      }
+
       .nav-arrow {
-        width: 38px;
-        height: 48px;
+        width: 36px;
+        height: 46px;
         font-size: 1.2rem;
+      }
+
+      .nav-arrow--prev {
+        left: 8px;
+      }
+
+      .nav-arrow--next {
+        right: 8px;
       }
     }
   </style>
@@ -351,20 +401,18 @@
   </header>
 
   <main class="gallery">
-    <!-- Poster project: Uses native browser iframe viewer, top-right button downloads full 20MB poster.pdf -->
     <a href="poster-web.pdf" 
        data-pdf="poster-web.pdf" 
        data-download="poster.pdf" 
        data-label="Project: Senior Capstone Poster" 
-       data-native="true"
        class="project-card project-card--poster">
       <img src="poster-thumb.jpg" alt="Senior Capstone Poster">
       <div class="project-overlay">
         <h2 class="project-title">Project:<br>Senior Capstone Poster</h2>
+        <span class="project-cta">Click to view</span>
       </div>
     </a>
 
-    <!-- LEAP project: Uses custom PDF.js canvas reader with scrubber and arrow controls -->
     <a href="leap-project-web.pdf" 
        data-pdf="leap-project-web.pdf" 
        data-download="leap-project.pdf" 
@@ -373,6 +421,7 @@
       <img src="leap-thumb.jpg" alt="Leap Team Industrial Design Project">
       <div class="project-overlay">
         <h2 class="project-title">PROJECT:<br>LEAP - SPONSORED STUDIO</h2>
+        <span class="project-cta">Click to view</span>
       </div>
     </a>
   </main>
@@ -400,7 +449,6 @@
     <div class="viewer-topbar">
       <h2 id="viewerHeading" class="viewer-heading"></h2>
       <div class="viewer-actions">
-        <!-- Clicking this downloads the full size file cleanly -->
         <a id="viewerRawLink" href="#" class="viewer-raw-link" download>Download Full PDF</a>
         <button id="viewerClose" type="button" class="viewer-close" aria-label="Close presentation">✕</button>
       </div>
@@ -411,7 +459,6 @@
     <div class="viewer-stage">
       <span id="viewerStatus" class="viewer-status">Loading presentation...</span>
       <canvas id="pdfCanvas"></canvas>
-      <iframe id="pdfFrame" title="PDF Viewer"></iframe>
     </div>
 
     <button id="nextSlide" type="button" class="nav-arrow nav-arrow--next" aria-label="Next page">›</button>
@@ -435,7 +482,6 @@
     const statusEl = document.getElementById("viewerStatus");
     const canvas = document.getElementById("pdfCanvas");
     const ctx = canvas.getContext("2d");
-    const frame = document.getElementById("pdfFrame");
 
     let pdfjsLib = null;
     let pdfDoc = null;
@@ -463,10 +509,13 @@
 
       const page = await pdfDoc.getPage(currentPage);
       const unscaled = page.getViewport({ scale: 1 });
-      const stageWidth = Math.max(300, viewer.clientWidth - 150);
-      const stageHeight = Math.max(240, viewer.clientHeight - 130);
+      const isMobile = viewer.clientWidth <= 520;
+      const sideMargin = isMobile ? 28 : (totalPages > 1 ? 150 : 56);
+      const verticalMargin = isMobile ? 120 : 130;
+      const stageWidth = Math.max(260, viewer.clientWidth - sideMargin);
+      const stageHeight = Math.max(240, viewer.clientHeight - verticalMargin);
       const fitScale = Math.min(stageWidth / unscaled.width, stageHeight / unscaled.height);
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
       const viewport = page.getViewport({ scale: fitScale * dpr });
 
       canvas.width = Math.floor(viewport.width);
@@ -494,50 +543,39 @@
       }
     }
 
-    async function openPresentation(pdfUrl, downloadUrl, title, isNative) {
+    async function openPresentation(pdfUrl, downloadUrl, title) {
       viewer.classList.add("is-open");
       headingEl.textContent = title;
       rawLinkEl.href = downloadUrl;
-      
-      if (isNative) {
-        // Native browser PDF viewer (iframe mode for Poster)
-        canvas.style.display = "none";
-        statusEl.style.display = "none";
-        prevBtn.style.display = "none";
-        nextBtn.style.display = "none";
-        controlsEl.classList.add("is-hidden");
-        frame.style.display = "block";
-        // Append #view=FitH to force browser to render inline instead of downloading
-        frame.src = pdfUrl + "#view=FitH";
-      } else {
-        // Custom PDF.js Canvas reader with scrubber & arrows (for LEAP)
-        frame.src = "";
-        frame.style.display = "none";
-        canvas.style.display = "none";
-        prevBtn.style.display = "inline-flex";
-        nextBtn.style.display = "inline-flex";
-        controlsEl.classList.remove("is-hidden");
-        statusEl.textContent = "Loading presentation...";
-        statusEl.style.display = "block";
+      canvas.style.display = "none";
+      prevBtn.style.display = "none";
+      nextBtn.style.display = "none";
+      controlsEl.classList.add("is-hidden");
+      statusEl.textContent = "Loading presentation...";
+      statusEl.style.display = "block";
 
-        try {
-          const lib = await ensurePdfJs();
-          pdfDoc = await lib.getDocument(pdfUrl).promise;
-          totalPages = pdfDoc.numPages;
-          currentPage = 1;
-          scrubber.max = String(totalPages);
-          scrubber.value = "1";
-          await renderPage(1);
-        } catch (err) {
-          statusEl.textContent = "Could not load PDF in viewer.";
-        }
+      try {
+        const lib = await ensurePdfJs();
+        pdfDoc = await lib.getDocument(pdfUrl).promise;
+        totalPages = pdfDoc.numPages;
+        currentPage = 1;
+
+        const isMultiPage = totalPages > 1;
+        prevBtn.style.display = isMultiPage ? "inline-flex" : "none";
+        nextBtn.style.display = isMultiPage ? "inline-flex" : "none";
+        controlsEl.classList.toggle("is-hidden", !isMultiPage);
+
+        scrubber.max = String(totalPages);
+        scrubber.value = "1";
+        await renderPage(1);
+      } catch (err) {
+        statusEl.textContent = "Could not load PDF in viewer.";
       }
     }
 
     function closePresentation() {
       viewer.classList.remove("is-open");
       pdfDoc = null;
-      frame.src = "";
     }
 
     document.querySelectorAll(".project-card[data-pdf]").forEach((card) => {
@@ -546,8 +584,7 @@
           return;
         }
         event.preventDefault();
-        const isNative = card.hasAttribute("data-native");
-        openPresentation(card.dataset.pdf, card.dataset.download, card.dataset.label, isNative);
+        openPresentation(card.dataset.pdf, card.dataset.download, card.dataset.label);
       });
     });
 
@@ -562,10 +599,10 @@
 
     window.addEventListener("keydown", (event) => {
       if (!viewer.classList.contains("is-open")) return;
-      if (event.key === "ArrowRight" && (!frame.style.display || frame.style.display === "none")) {
+      if (event.key === "ArrowRight" && totalPages > 1) {
         event.preventDefault();
         queuePage(currentPage + 1);
-      } else if (event.key === "ArrowLeft" && (!frame.style.display || frame.style.display === "none")) {
+      } else if (event.key === "ArrowLeft" && totalPages > 1) {
         event.preventDefault();
         queuePage(currentPage - 1);
       } else if (event.key === "Escape") {
