@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MJ Johnson | Portfolio</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: #000000;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 36px 28px 36px;
+    }
+
+    .site-header {
+      width: 100%;
+      max-width: 1400px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    .site-title {
+      margin: 0;
+      padding-left: 0.22em;
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 400;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    .site-subtitle {
+      margin: 10px 0 0;
+      padding-left: 0.08em;
+      font-size: 0.85rem;
+      font-weight: 400;
+      letter-spacing: 0.08em;
+      color: #d4d4d4;
+      text-align: center;
+    }
+
+    .gallery {
+      width: 100%;
+      max-width: 1400px;
+      display: flex;
+      flex-direction: row;
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .project-card {
+      position: relative;
+      display: block;
+      overflow: hidden;
+      background-color: #000000;
+      text-decoration: none;
+      color: #ffffff;
+      cursor: pointer;
+    }
+
+    .project-card--poster {
+      flex: 0.65;
+    }
+
+    .project-card--project {
+      flex: 1.35;
+    }
+
+    .project-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.35s ease, filter 0.35s ease;
+    }
+
+    .project-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 24px 20px;
+      background: rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    .project-title {
+      margin: 0;
+      font-size: clamp(1rem, 1.8vw, 1.75rem);
+      font-weight: 700;
+      line-height: 1.22;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95);
+      transform: translateY(6px);
+      transition: transform 0.25s ease;
+    }
+
+    .project-card:hover img {
+      transform: scale(1.03);
+      filter: brightness(0.75);
+    }
+
+    .project-card:hover .project-overlay {
+      opacity: 1;
+    }
+
+    .project-card:hover .project-title {
+      transform: translateY(0);
+    }
+
+    .site-footer {
+      width: 100%;
+      max-width: 1400px;
+      margin-top: auto;
+      padding-top: 44px;
+      display: flex;
+      gap: 26px;
+      justify-content: flex-start;
+      align-items: center;
+    }
+
+    .site-footer a {
+      color: #d4d4d4;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.2s ease, transform 0.2s ease;
+    }
+
+    .site-footer a:hover {
+      color: #ffffff;
+      transform: translateY(-2px);
+    }
+
+    .site-footer svg {
+      width: 33px;
+      height: 33px;
+      display: block;
+    }
+
+    .slide-viewer {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: #000000;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 28px 24px;
+    }
+
+    .slide-viewer.is-open {
+      display: flex;
+    }
+
+    .viewer-topbar {
+      width: 100%;
+      max-width: 1400px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .viewer-heading {
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #e5e5e5;
+    }
+
+    .viewer-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .viewer-raw-link {
+      color: #cfcfcf;
+      font-size: 0.8rem;
+      letter-spacing: 0.06em;
+      text-decoration: none;
+      border-bottom: 1px solid #555555;
+      padding-bottom: 2px;
+    }
+
+    .viewer-raw-link:hover {
+      color: #ffffff;
+      border-bottom-color: #ffffff;
+    }
+
+    .viewer-close {
+      background: none;
+      border: 1px solid #444444;
+      color: #ffffff;
+      font-size: 1rem;
+      line-height: 1;
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+
+    .viewer-close:hover {
+      border-color: #ffffff;
+    }
+
+    .viewer-stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      max-width: 1400px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin: 12px 0;
+    }
+
+    #pdfCanvas {
+      display: none;
+      max-width: 100%;
+      max-height: 100%;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8);
+      background: #ffffff;
+    }
+
+    #pdfFrame {
+      display: none;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #000000;
+    }
+
+    .viewer-status {
+      position: absolute;
+      color: #cccccc;
+      font-size: 0.9rem;
+      letter-spacing: 0.08em;
+      text-align: center;
+      padding: 0 16px;
+    }
+
+    .nav-arrow {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(20, 20, 20, 0.85);
+      border: 1px solid #3a3a3a;
+      color: #ffffff;
+      font-size: 1.5rem;
+      width: 48px;
+      height: 64px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      z-index: 1002;
+    }
+
+    .nav-arrow:hover:not(:disabled) {
+      border-color: #ffffff;
+      background: rgba(40, 40, 40, 0.95);
+    }
+
+    .nav-arrow:disabled {
+      opacity: 0.25;
+      cursor: default;
+    }
+
+    .nav-arrow--prev {
+      left: 18px;
+    }
+
+    .nav-arrow--next {
+      right: 18px;
+    }
+
+    .viewer-controls {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .viewer-controls.is-hidden {
+      visibility: hidden;
+    }
+
+    #pageScrubber {
+      flex: 1;
+      accent-color: #ffffff;
+      cursor: pointer;
+    }
+
+    .page-counter {
+      font-size: 0.85rem;
+      letter-spacing: 0.08em;
+      color: #d4d4d4;
+      min-width: 84px;
+      text-align: right;
+    }
+
+    @media (max-width: 520px) {
+      .gallery {
+        flex-direction: column;
+        gap: 24px;
+      }
+
+      .site-title {
+        letter-spacing: 0.14em;
+        padding-left: 0.14em;
+      }
+
+      .nav-arrow {
+        width: 38px;
+        height: 48px;
+        font-size: 1.2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <h1 class="site-title">MJ Johnson</h1>
+    <p class="site-subtitle">Industrial Design // Portfolio</p>
+  </header>
+
+  <main class="gallery">
+    <!-- Poster project: Uses native browser iframe viewer, top-right button downloads full 20MB poster.pdf -->
+    <a href="poster-web.pdf" 
+       data-pdf="poster-web.pdf" 
+       data-download="poster.pdf" 
+       data-label="Project: Senior Capstone Poster" 
+       data-native="true"
+       class="project-card project-card--poster">
+      <img src="poster-thumb.jpg" alt="Senior Capstone Poster">
+      <div class="project-overlay">
+        <h2 class="project-title">Project:<br>Senior Capstone Poster</h2>
+      </div>
+    </a>
+
+    <!-- LEAP project: Uses custom PDF.js canvas reader with scrubber and arrow controls -->
+    <a href="leap-project-web.pdf" 
+       data-pdf="leap-project-web.pdf" 
+       data-download="leap-project.pdf" 
+       data-label="Project: LEAP - Sponsored Studio" 
+       class="project-card project-card--project">
+      <img src="leap-thumb.jpg" alt="Leap Team Industrial Design Project">
+      <div class="project-overlay">
+        <h2 class="project-title">PROJECT:<br>LEAP - SPONSORED STUDIO</h2>
+      </div>
+    </a>
+  </main>
+
+  <footer class="site-footer">
+    <a href="https://www.linkedin.com/in/michaelmjjohnsonii/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2" y="2" width="20" height="20" rx="4" ry="4"></rect>
+        <line x1="8" y1="11" x2="8" y2="16"></line>
+        <line x1="8" y1="8" x2="8.01" y2="8"></line>
+        <path d="M12 16v-5"></path>
+        <path d="M16 16v-3a2 2 0 0 0-4 0"></path>
+      </svg>
+    </a>
+
+    <a href="mailto:iijohnsonmichael@gmail.com" aria-label="Email">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2" y="4" width="20" height="16" rx="2" ry="2"></rect>
+        <polyline points="22,6 12,13 2,6"></polyline>
+      </svg>
+    </a>
+  </footer>
+
+  <div id="slideViewer" class="slide-viewer" role="dialog" aria-modal="true" aria-label="PDF Presentation Viewer">
+    <div class="viewer-topbar">
+      <h2 id="viewerHeading" class="viewer-heading"></h2>
+      <div class="viewer-actions">
+        <!-- Clicking this downloads the full size file cleanly -->
+        <a id="viewerRawLink" href="#" class="viewer-raw-link" download>Download Full PDF</a>
+        <button id="viewerClose" type="button" class="viewer-close" aria-label="Close presentation">✕</button>
+      </div>
+    </div>
+
+    <button id="prevSlide" type="button" class="nav-arrow nav-arrow--prev" aria-label="Previous page">‹</button>
+
+    <div class="viewer-stage">
+      <span id="viewerStatus" class="viewer-status">Loading presentation...</span>
+      <canvas id="pdfCanvas"></canvas>
+      <iframe id="pdfFrame" title="PDF Viewer"></iframe>
+    </div>
+
+    <button id="nextSlide" type="button" class="nav-arrow nav-arrow--next" aria-label="Next page">›</button>
+
+    <div id="viewerControls" class="viewer-controls">
+      <input id="pageScrubber" type="range" min="1" max="1" value="1" aria-label="Scrub through pages">
+      <span id="pageCounter" class="page-counter">1 / 1</span>
+    </div>
+  </div>
+
+  <script type="module">
+    const viewer = document.getElementById("slideViewer");
+    const headingEl = document.getElementById("viewerHeading");
+    const rawLinkEl = document.getElementById("viewerRawLink");
+    const closeBtn = document.getElementById("viewerClose");
+    const prevBtn = document.getElementById("prevSlide");
+    const nextBtn = document.getElementById("nextSlide");
+    const controlsEl = document.getElementById("viewerControls");
+    const scrubber = document.getElementById("pageScrubber");
+    const counterEl = document.getElementById("pageCounter");
+    const statusEl = document.getElementById("viewerStatus");
+    const canvas = document.getElementById("pdfCanvas");
+    const ctx = canvas.getContext("2d");
+    const frame = document.getElementById("pdfFrame");
+
+    let pdfjsLib = null;
+    let pdfDoc = null;
+    let currentPage = 1;
+    let totalPages = 1;
+    let rendering = false;
+    let queuedPage = null;
+
+    async function ensurePdfJs() {
+      if (pdfjsLib) return pdfjsLib;
+      const mod = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.min.mjs");
+      mod.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.6.82/build/pdf.worker.min.mjs";
+      pdfjsLib = mod;
+      return pdfjsLib;
+    }
+
+    async function renderPage(num) {
+      if (!pdfDoc) return;
+      rendering = true;
+      currentPage = Math.min(Math.max(1, num), totalPages);
+      scrubber.value = String(currentPage);
+      counterEl.textContent = `${currentPage} / ${totalPages}`;
+      prevBtn.disabled = currentPage <= 1;
+      nextBtn.disabled = currentPage >= totalPages;
+
+      const page = await pdfDoc.getPage(currentPage);
+      const unscaled = page.getViewport({ scale: 1 });
+      const stageWidth = Math.max(300, viewer.clientWidth - 150);
+      const stageHeight = Math.max(240, viewer.clientHeight - 130);
+      const fitScale = Math.min(stageWidth / unscaled.width, stageHeight / unscaled.height);
+      const dpr = window.devicePixelRatio || 1;
+      const viewport = page.getViewport({ scale: fitScale * dpr });
+
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      canvas.style.width = `${Math.floor(viewport.width / dpr)}px`;
+      canvas.style.height = `${Math.floor(viewport.height / dpr)}px`;
+
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      statusEl.style.display = "none";
+      canvas.style.display = "block";
+      rendering = false;
+
+      if (queuedPage !== null) {
+        const next = queuedPage;
+        queuedPage = null;
+        renderPage(next);
+      }
+    }
+
+    function queuePage(num) {
+      if (rendering) {
+        queuedPage = num;
+      } else {
+        renderPage(num);
+      }
+    }
+
+    async function openPresentation(pdfUrl, downloadUrl, title, isNative) {
+      viewer.classList.add("is-open");
+      headingEl.textContent = title;
+      rawLinkEl.href = downloadUrl;
+      
+      if (isNative) {
+        // Native browser PDF viewer (iframe mode for Poster)
+        canvas.style.display = "none";
+        statusEl.style.display = "none";
+        prevBtn.style.display = "none";
+        nextBtn.style.display = "none";
+        controlsEl.classList.add("is-hidden");
+        frame.style.display = "block";
+        // Append #view=FitH to force browser to render inline instead of downloading
+        frame.src = pdfUrl + "#view=FitH";
+      } else {
+        // Custom PDF.js Canvas reader with scrubber & arrows (for LEAP)
+        frame.src = "";
+        frame.style.display = "none";
+        canvas.style.display = "none";
+        prevBtn.style.display = "inline-flex";
+        nextBtn.style.display = "inline-flex";
+        controlsEl.classList.remove("is-hidden");
+        statusEl.textContent = "Loading presentation...";
+        statusEl.style.display = "block";
+
+        try {
+          const lib = await ensurePdfJs();
+          pdfDoc = await lib.getDocument(pdfUrl).promise;
+          totalPages = pdfDoc.numPages;
+          currentPage = 1;
+          scrubber.max = String(totalPages);
+          scrubber.value = "1";
+          await renderPage(1);
+        } catch (err) {
+          statusEl.textContent = "Could not load PDF in viewer.";
+        }
+      }
+    }
+
+    function closePresentation() {
+      viewer.classList.remove("is-open");
+      pdfDoc = null;
+      frame.src = "";
+    }
+
+    document.querySelectorAll(".project-card[data-pdf]").forEach((card) => {
+      card.addEventListener("click", (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button === 1) {
+          return;
+        }
+        event.preventDefault();
+        const isNative = card.hasAttribute("data-native");
+        openPresentation(card.dataset.pdf, card.dataset.download, card.dataset.label, isNative);
+      });
+    });
+
+    prevBtn.addEventListener("click", () => queuePage(currentPage - 1));
+    nextBtn.addEventListener("click", () => queuePage(currentPage + 1));
+    scrubber.addEventListener("input", () => queuePage(Number(scrubber.value)));
+    closeBtn.addEventListener("click", closePresentation);
+
+    viewer.addEventListener("click", (event) => {
+      if (event.target === viewer) closePresentation();
+    });
+
+    window.addEventListener("keydown", (event) => {
+      if (!viewer.classList.contains("is-open")) return;
+      if (event.key === "ArrowRight" && (!frame.style.display || frame.style.display === "none")) {
+        event.preventDefault();
+        queuePage(currentPage + 1);
+      } else if (event.key === "ArrowLeft" && (!frame.style.display || frame.style.display === "none")) {
+        event.preventDefault();
+        queuePage(currentPage - 1);
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        closePresentation();
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (viewer.classList.contains("is-open") && pdfDoc) {
+        queuePage(currentPage);
+      }
+    });
+  </script>
+
+</body>
+</html>
